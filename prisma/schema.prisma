@@ -1,6 +1,3 @@
-// This is your Prisma schema file.
-// Learn more at: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,29 +5,21 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
-// ─────────────────────────────────────────────
-// USER
-// Managed by Clerk — we store the Clerk user ID
-// so we can link it to all their data.
-// ─────────────────────────────────────────────
 model User {
-  id        String   @id @default(cuid())
-  clerkId   String   @unique   // The ID Clerk gives each user
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  tasks         Task[]
-  studySessions StudySession[]
+  id            String         @id @default(cuid())
+  clerkId       String         @unique
+  email         String         @unique
+  name          String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
   goals         Goal[]
+  studySessions StudySession[]
+  tasks         Task[]
 }
 
-// ─────────────────────────────────────────────
-// TASK
-// ─────────────────────────────────────────────
 model Task {
   id          String    @id @default(cuid())
   title       String
@@ -40,44 +29,35 @@ model Task {
   completed   Boolean   @default(false)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
 
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+model StudySession {
+  id        String   @id @default(cuid())
+  subject   String
+  duration  Int
+  date      DateTime @default(now())
+  notes     String?
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Goal {
+  id          String   @id @default(cuid())
+  title       String
+  targetHours Int
+  deadline    DateTime
+  progress    Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 enum Priority {
   LOW
   MEDIUM
   HIGH
-}
-
-// ─────────────────────────────────────────────
-// STUDY SESSION
-// ─────────────────────────────────────────────
-model StudySession {
-  id        String   @id @default(cuid())
-  subject   String
-  duration  Int      // Duration in minutes
-  date      DateTime @default(now())
-  notes     String?
-  createdAt DateTime @default(now())
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-// ─────────────────────────────────────────────
-// GOAL
-// ─────────────────────────────────────────────
-model Goal {
-  id          String   @id @default(cuid())
-  title       String
-  targetHours Int      // How many hours to study
-  deadline    DateTime
-  progress    Float    @default(0) // 0.0 to 1.0 (percentage)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
