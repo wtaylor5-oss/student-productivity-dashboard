@@ -1,9 +1,12 @@
 import { Sidebar } from "@/components/layout/Sidebar";
-export default function AnalyticsLayout({ children }: { children: React.ReactNode }) {
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div style={{ display: "flex", minHeight: "100vh", background: "#f9fafb" }}>
       <Sidebar />
-      <main className="flex-1 overflow-y-auto">{children}</main>
+      <main id="app-scroll-container" style={{ flex: 1, height: "100vh", overflowY: "auto", scrollBehavior: "smooth" }}>
+        {children}
+      </main>
     </div>
   );
 }

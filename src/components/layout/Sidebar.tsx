@@ -1,17 +1,76 @@
 "use client";
 
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
 
 const navLinks = [
-  { href: "/dashboard", label: "Dashboard", icon: "🏠" },
-  { href: "/tasks",     label: "Tasks",     icon: "✅" },
-  { href: "/analytics", label: "Analytics", icon: "📊" },
+  { id: "dashboard", path: "/dashboard", label: "Dashboard", icon: "🏠" },
+  { id: "tasks",      path: "/tasks",     label: "Tasks",     icon: "✅" },
+  { id: "analytics",  path: "/analytics", label: "Analytics", icon: "📊" },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
+  const [activeId, setActiveId] = useState("dashboard");
+  const hasScrolledOnLoad = useRef(false);
+
+  // On first load, jump straight to whichever section matches the URL
+  // (so a direct link like /analytics still lands you in the right spot).
+  useEffect(() => {
+    if (hasScrolledOnLoad.current) return;
+    const container = document.getElementById("app-scroll-container");
+    const match = navLinks.find((l) => l.path === pathname);
+    if (!container || !match) return;
+
+    const el = document.getElementById(match.id);
+    if (!el) return;
+
+    const offset = el.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+    container.scrollTo({ top: offset, behavior: "auto" });
+    setActiveId(match.id);
+    hasScrolledOnLoad.current = true;
+  }, [pathname]);
+
+  // Highlight whichever section is currently in view as the user scrolls
+  useEffect(() => {
+    const container = document.getElementById("app-scroll-container");
+    if (!container) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveId(entry.target.id);
+          }
+        }
+      },
+      {
+        root: container,
+        // Treat the section crossing a band near the top of the viewport
+        // as "active", so only one section is highlighted at a time.
+        rootMargin: "-10% 0px -70% 0px",
+        threshold: 0,
+      }
+    );
+
+    navLinks.forEach((link) => {
+      const el = document.getElementById(link.id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  function scrollToSection(id: string) {
+    const container = document.getElementById("app-scroll-container");
+    const el = document.getElementById(id);
+    if (!container || !el) return;
+
+    const offset = el.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+    container.scrollTo({ top: offset, behavior: "smooth" });
+    setActiveId(id);
+  }
 
   return (
     <aside style={{ width: 220, minWidth: 220, background: "white", borderRight: "1px solid #f3f4f6", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -26,18 +85,20 @@ export function Sidebar() {
       {/* Nav links */}
       <nav style={{ flex: 1, padding: "12px 8px", display: "flex", flexDirection: "column", gap: 2 }}>
         {navLinks.map((link) => {
-          const isActive = pathname === link.href;
+          const isActive = activeId === link.id;
           return (
-            <Link
-              key={link.href}
-              href={link.href}
+            <button
+              key={link.id}
+              onClick={() => scrollToSection(link.id)}
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: 10,
                 padding: "8px 12px",
                 borderRadius: 8,
-                textDecoration: "none",
+                border: "none",
+                cursor: "pointer",
+                textAlign: "left",
                 fontSize: 14,
                 fontWeight: isActive ? 500 : 400,
                 background: isActive ? "#eef2ff" : "transparent",
@@ -46,7 +107,7 @@ export function Sidebar() {
             >
               <span>{link.icon}</span>
               {link.label}
-            </Link>
+            </button>
           );
         })}
       </nav>
